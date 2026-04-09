@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Codex transcript archive{% endblock %}
+
+{% block content %}
+  <div class="shell">
+    <section class="toolbar">
+      <div class="toolbar-main">
+        <h1>Codex transcript archive</h1>
+        <p class="lede">Browsable index of locally discovered Codex / T3 Code sessions.</p>
+      </div>
+      <div class="toolbar-stats">
+        <div class="summary-card">
+          <div class="summary-label">Sessions</div>
+          <div class="summary-value"><strong>{{ sessions|length }}</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="session-list">
+        {% for item in sessions %}
+          <article class="session-card">
+            <div class="archive-header">
+              <a class="prompt-link" href="{{ item.href }}">{{ item.title }}</a>
+              <span class="subtle">{{ item.updated_at or item.started_at or "Unknown time" }}</span>
+            </div>
+            <p>{{ item.summary }}</p>
+            <div class="session-meta">
+              <span>{{ item.session_id }}</span>
+              <span>{{ item.path }}</span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

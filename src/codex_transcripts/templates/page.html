@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}{{ transcript.title }} - page {{ page_number }}{% endblock %}
+
+{% block content %}
+  <div class="shell">
+    <section class="toolbar">
+      <div class="toolbar-main">
+        <p class="lede">Page {{ page_number }} of {{ total_pages }} for session <code>{{ transcript.session_id }}</code></p>
+        <h1><a href="index.html">{{ transcript.title }}</a></h1>
+        <div class="chip-row">
+          <span class="chip">{{ transcript.prompt_count }} prompts</span>
+          <span class="chip">{{ transcript.message_count }} messages</span>
+          <span class="chip">{{ transcript.tool_call_count }} tool calls</span>
+          <span class="chip">{{ transcript.commit_count }} commits</span>
+        </div>
+      </div>
+
+      <div class="toolbar-bar">
+        <nav class="pagination" aria-label="Pagination">
+          {% for item in pagination %}
+            {% if item.current %}
+              <span class="current">{{ item.page_number }}</span>
+            {% else %}
+              <a href="{{ item.href }}">{{ item.page_number }}</a>
+            {% endif %}
+          {% endfor %}
+        </nav>
+        <div class="toolbar-actions">
+          <button class="button" type="button" data-action="expand">Expand all</button>
+          <button class="button" type="button" data-action="collapse">Collapse all</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="timeline">
+        {% for event in events %}
+          <article class="event {{ event.css_class }}">
+            <details class="event-details"{% if event.open_by_default %} open{% endif %}>
+              <summary>
+                <div class="event-header">
+                  <div class="event-header-main">
+                    <div class="event-title">{{ event.title }}</div>
+                    {% if event.subtitle %}
+                      <div class="event-subtitle">{{ event.subtitle }}</div>
+                    {% endif %}
+                  </div>
+                  {% if event.timestamp %}
+                    <div class="event-time">
+                      {{ event.timestamp }}{% if event.elapsed %} · {{ event.elapsed }}{% endif %}
+                    </div>
+                  {% endif %}
+                </div>
+              </summary>
+              <div class="event-body">{{ event.body_html|safe }}</div>
+            </details>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

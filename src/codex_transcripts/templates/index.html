@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}{{ transcript.title }}{% endblock %}
+
+{% block content %}
+  <div class="shell">
+    <section class="toolbar">
+      <div class="toolbar-main">
+        <p class="lede">Session <code>{{ transcript.session_id }}</code></p>
+        <h1>{{ transcript.title }}</h1>
+        <div class="chip-row">
+          <span class="chip">{{ transcript.total_pages }} pages</span>
+          <span class="chip">{{ transcript.commentary_count }} assistant updates</span>
+          <span class="chip">{{ transcript.commit_count }} commits</span>
+        </div>
+      </div>
+
+      <div class="toolbar-stats">
+        <div class="summary-card">
+          <div class="summary-label">Prompts</div>
+          <div class="summary-value"><strong>{{ transcript.prompt_count }}</strong></div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Messages</div>
+          <div class="summary-value"><strong>{{ transcript.message_count }}</strong></div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Tool Calls</div>
+          <div class="summary-value"><strong>{{ transcript.tool_call_count }}</strong></div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Started</div>
+          <div class="summary-value">{{ meta_rows[2][1] }}</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Updated</div>
+          <div class="summary-value">{{ meta_rows[3][1] }}</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Model</div>
+          <div class="summary-value">{{ meta_rows[7][1] }}</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <main class="stack panel">
+        <div class="section-title">
+          <h2>Prompts</h2>
+          <span class="subtle">Open a page to read the full event timeline for that prompt group.</span>
+        </div>
+        <div class="prompt-list">
+          {% for prompt in prompts %}
+            <a class="prompt-card prompt-card-link" href="page-{{ '%03d'|format(prompt.page_number) }}.html">
+              <div class="prompt-link">Page {{ prompt.page_number }} · Prompt {{ prompt.number }}</div>
+              <p>{{ prompt.text }}</p>
+              <div class="prompt-meta">
+                <span>{{ prompt.timestamp or "Unknown time" }}</span>
+                <span>{{ prompt.tool_calls }} tool{% if prompt.tool_calls != 1 %}s{% endif %}</span>
+                <span>{{ prompt.assistant_messages }} assistant</span>
+                <span>{{ prompt.reasoning_items }} reasoning</span>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </main>
+
+      <aside class="stack panel panel-sticky">
+        <section class="stack">
+          <h2>Metadata</h2>
+          <table class="meta-table">
+            {% for label, value in meta_rows %}
+              <tr>
+                <td>{{ label }}</td>
+                <td>{{ value }}</td>
+              </tr>
+            {% endfor %}
+          </table>
+        </section>
+
+        {% if token_rows %}
+          <section class="stack">
+            <h2>Tokens</h2>
+            <table class="meta-table">
+              {% for label, value in token_rows %}
+                <tr>
+                  <td>{{ label }}</td>
+                  <td>{{ value }}</td>
+                </tr>
+              {% endfor %}
+            </table>
+          </section>
+        {% endif %}
+      </aside>
+    </div>
+  </div>
+{% endblock %}

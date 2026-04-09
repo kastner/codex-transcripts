@@ -1,0 +1,14 @@
+{"timestamp":"2026-04-09T20:43:28.122Z","type":"session_meta","payload":{"id":"019d73fc-288e-7543-abd3-f664e308d1f5","timestamp":"2026-04-09T20:43:18.563Z","cwd":"/tmp/project","originator":"t3code_desktop","cli_version":"0.118.0","source":"vscode","model_provider":"openai"}}
+{"timestamp":"2026-04-09T20:43:28.200Z","type":"turn_context","payload":{"turn_id":"turn-1","cwd":"/tmp/project","model":"gpt-5.4","effort":"medium"}}
+{"timestamp":"2026-04-09T20:43:28.250Z","type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"Developer instructions here"}]}}
+{"timestamp":"2026-04-09T20:43:28.300Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<environment_context>\n  <cwd>/tmp/project</cwd>\n</environment_context>"}]}}
+{"timestamp":"2026-04-09T20:43:28.400Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Build a transcript viewer for Codex sessions."}]}}
+{"timestamp":"2026-04-09T20:43:28.500Z","type":"response_item","payload":{"type":"message","role":"assistant","phase":"commentary","content":[{"type":"output_text","text":"I’m inspecting the local session format and scaffolding the project."}]}}
+{"timestamp":"2026-04-09T20:43:28.600Z","type":"response_item","payload":{"type":"reasoning","summary":[{"type":"summary_text","text":"**Planning parser and renderer**"}]}}
+{"timestamp":"2026-04-09T20:43:28.700Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"pwd\"}","call_id":"call_1"}}
+{"timestamp":"2026-04-09T20:43:28.800Z","type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":"Chunk ID: abc\nOutput:\n/tmp/project\n"}}
+{"timestamp":"2026-04-09T20:43:28.850Z","type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":"[main 1a2b3c4] Add transcript viewer\n 2 files changed, 10 insertions(+)\n"}}
+{"timestamp":"2026-04-09T20:43:28.900Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"The parser is in place and the first HTML page renders the session."}]}}
+{"timestamp":"2026-04-09T20:43:29.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":1000,"cached_input_tokens":100,"output_tokens":200,"reasoning_output_tokens":50,"total_tokens":1200}}}}
+{"timestamp":"2026-04-09T20:44:28.400Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Add an archive command too."}]}}
+{"timestamp":"2026-04-09T20:44:28.900Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"I added an `all` command that renders every local session into a browsable archive."}]}}
