@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import html
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -234,6 +234,103 @@ code {
 
 .prompt-list, .session-list { display: grid; gap: 6px; }
 .timeline { display: grid; gap: 8px; }
+.timeline-overview {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.timeline-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 14px;
+  align-items: center;
+}
+.timeline-track {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 3px;
+  height: 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--code-bg);
+  overflow: hidden;
+}
+.timeline-segment {
+  position: relative;
+  display: block;
+  min-width: 0;
+  border: none;
+  border-radius: 1px;
+  flex: var(--segment-weight, 1) 1 0%;
+  background: var(--dim);
+  transition: filter 100ms ease, box-shadow 100ms ease;
+}
+.timeline-segment:hover,
+.timeline-segment:focus-visible {
+  filter: brightness(1.25);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+  z-index: 2;
+  outline: none;
+}
+.timeline-segment::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%) translateY(4px);
+  opacity: 0;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(320px, 70vw);
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(11, 13, 18, 0.96);
+  border: 1px solid var(--line-bright);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.45;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.35);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.timeline-segment:hover::after,
+.timeline-segment:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.timeline-segment::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%) rotate(45deg);
+  opacity: 0;
+  background: rgba(11, 13, 18, 0.96);
+  border-left: 1px solid var(--line-bright);
+  border-top: 1px solid var(--line-bright);
+  transition: opacity 120ms ease;
+}
+.timeline-segment:hover::before,
+.timeline-segment:focus-visible::before {
+  opacity: 1;
+}
+.timeline-segment.user { background: var(--user-accent); }
+.timeline-segment.assistant { background: var(--assistant-accent); }
+.timeline-segment.commentary { background: var(--commentary-accent); }
+.timeline-segment.reasoning { background: var(--reasoning-accent); }
+.timeline-segment.tool-call { background: var(--tool-accent); }
+.timeline-segment.tool-output { background: rgba(100, 116, 139, 0.7); }
+.timeline-segment.file-change { background: var(--file-accent); }
+.timeline-segment.lifecycle { background: var(--lifecycle-accent); }
+.timeline-segment.system { background: rgba(107, 114, 128, 0.7); }
+.timeline-segment.idle { background: rgba(30, 36, 48, 0.6); }
 .prompt-card, .session-card {
   background: var(--surface-raised);
   border: 1px solid var(--line);
@@ -621,6 +718,8 @@ table.meta-table td:last-child {
   .toolbar-stats { grid-template-columns: repeat(2, minmax(92px, 1fr)); }
   .event-header { flex-direction: column; align-items: flex-start; gap: 4px; }
   .toolbar-bar { align-items: flex-start; }
+  .timeline-track { min-height: 26px; }
+  .timeline-segment::after { max-width: 82vw; }
 }
 """
 
@@ -639,12 +738,14 @@ def render_session(transcript: SessionTranscript, output_dir: Path) -> Path:
     (output_dir / "index.html").write_text(index_html, encoding="utf-8")
 
     for page_number, events in pages.items():
+        page_timeline = build_page_timeline(events)
         page_html = _jinja.get_template("page.html").render(
             css=CSS,
             transcript=transcript,
             page_number=page_number,
             total_pages=transcript.total_pages,
             events=render_events(events),
+            page_timeline=page_timeline,
             pagination=pagination_items(page_number, transcript.total_pages),
         )
         (output_dir / f"page-{page_number:03d}.html").write_text(
@@ -736,22 +837,113 @@ def render_events(events: list[Event]) -> list[dict[str, Any]]:
     return rendered
 
 
-def render_event(event: Event) -> dict[str, Any]:
-    css_class = {
-        ("message", "user"): "user",
-        ("message", "assistant"): "assistant",
-        ("reasoning", None): "reasoning",
-        ("tool_call", None): "tool-call",
-        ("tool_output", None): "tool-output",
-        ("lifecycle", None): "lifecycle",
-    }.get((event.kind, event.role), "")
+def build_page_timeline(events: list[Event]) -> dict[str, Any] | None:
+    timed_events: list[dict[str, Any]] = []
+    for index, event in enumerate(events):
+        start = parse_iso_datetime(event.timestamp)
+        if not start:
+            continue
+        next_start = next_timestamp(events, index + 1)
+        end = infer_timeline_end(event, start, next_start)
+        if next_start and end > next_start:
+            end = next_start
+        timed_events.append(
+            {
+                "event": event,
+                "start": start,
+                "end": max(start, end),
+                "next_start": next_start,
+            }
+        )
 
-    if event.phase == "commentary":
-        css_class = "commentary"
-    if event.meta.get("injected"):
-        css_class = "tool-output"
-    if event.meta.get("is_file_change"):
-        css_class = "file-change"
+    if not timed_events:
+        return None
+
+    # Calculate total session duration first so we can compute proportional weights
+    first_start = timed_events[0]["start"]
+    last_end = max(item["end"] for item in timed_events)
+    total_seconds = max(0.1, (last_end - first_start).total_seconds())
+
+    # Minimum weight scales with segment count: budget 30% of total for minimums
+    # so with many segments they don't dominate, with few they're visible.
+    num_timed = len(timed_events)
+    min_weight = max(0.1, total_seconds * 0.3 / max(num_timed, 10))
+
+    segments: list[dict[str, Any]] = []
+    cursor = first_start
+    active_seconds = 0.0
+    idle_seconds = 0.0
+
+    for item in timed_events:
+        start = item["start"]
+        end = item["end"]
+        event = item["event"]
+
+        if start > cursor:
+            idle_duration = max(0.0, (start - cursor).total_seconds())
+            idle_seconds += idle_duration
+            # Cap idle display weight so long pauses don't swallow the track
+            max_idle_display = total_seconds * 0.12
+            segments.append(
+                render_timeline_segment(
+                    label="Idle",
+                    css_class="idle",
+                    seconds=idle_duration,
+                    display_weight=min(idle_duration, max_idle_display),
+                    tooltip=f"Idle · {format_elapsed(idle_duration)}",
+                    href=None,
+                )
+            )
+
+        event_duration = max(0.0, (end - start).total_seconds())
+        active_seconds += event_duration
+        label = timeline_label(event)
+        tooltip = f"{label} · {format_elapsed(event_duration)}"
+        timestamp_label = format_event_timestamp(event.timestamp)
+        if timestamp_label:
+            tooltip += f" · {timestamp_label}"
+        segments.append(
+            render_timeline_segment(
+                label=label,
+                css_class=event_timeline_class(event),
+                seconds=event_duration,
+                display_weight=max(event_duration, min_weight),
+                tooltip=tooltip,
+                href=f"#event-{event.sequence}",
+            )
+        )
+        cursor = max(cursor, end)
+
+    return {
+        "segments": segments,
+        "total_duration": format_elapsed(total_seconds),
+        "active_duration": format_elapsed(active_seconds),
+        "idle_duration": format_elapsed(idle_seconds),
+        "segment_count": len(segments),
+    }
+
+
+def render_timeline_segment(
+    *,
+    label: str,
+    css_class: str,
+    seconds: float,
+    display_weight: float,
+    tooltip: str,
+    href: str | None,
+) -> dict[str, Any]:
+    return {
+        "label": label,
+        "css_class": css_class,
+        "seconds": seconds,
+        "tooltip": tooltip,
+        "href": href,
+        "style": f"--segment-weight: {max(display_weight, 0.2):.3f};",
+    }
+
+
+def render_event(event: Event) -> dict[str, Any]:
+    css_class = event_css_class(event)
 
     is_command = event.meta.get("tool_name") == "exec_command"
 
@@ -774,6 +966,7 @@ def render_event(event: Event) -> dict[str, Any]:
         body_html = "".join(img_parts) + body_html
 
     return {
+        "event_id": f"event-{event.sequence}",
         "css_class": css_class,
         "title": event.title,
         "subtitle": None if event.meta.get("is_file_change") else event.meta.get("subtitle"),
@@ -784,6 +977,90 @@ def render_event(event: Event) -> dict[str, Any]:
             and event.kind not in {"tool_call", "tool_output"}
         ),
     }
+
+
+def event_css_class(event: Event) -> str:
+    css_class = {
+        ("message", "user"): "user",
+        ("message", "assistant"): "assistant",
+        ("reasoning", None): "reasoning",
+        ("tool_call", None): "tool-call",
+        ("tool_output", None): "tool-output",
+        ("lifecycle", None): "lifecycle",
+    }.get((event.kind, event.role), "")
+
+    if event.phase == "commentary":
+        css_class = "commentary"
+    if event.meta.get("injected"):
+        css_class = "tool-output"
+    if event.meta.get("is_file_change"):
+        css_class = "file-change"
+    if not css_class and event.role == "developer":
+        css_class = "system"
+    return css_class
+
+
+def event_timeline_class(event: Event) -> str:
+    return event_css_class(event) or "system"
+
+
+def timeline_label(event: Event) -> str:
+    subtitle = event.meta.get("subtitle")
+    if event.meta.get("is_file_change"):
+        return "File change"
+    if subtitle:
+        return f"{event.title}: {truncate_text(str(subtitle), 72)}"
+    return event.title
+
+
+def next_timestamp(events: list[Event], start_index: int) -> datetime | None:
+    for event in events[start_index:]:
+        parsed = parse_iso_datetime(event.timestamp)
+        if parsed:
+            return parsed
+    return None
+
+
+def infer_timeline_end(
+    event: Event, start: datetime, next_start: datetime | None
+) -> datetime:
+    completed = parse_iso_datetime(event.meta.get("completed_at"))
+    if completed and completed > start:
+        return completed
+    if not next_start or next_start <= start:
+        return start
+    gap_seconds = max(0.0, (next_start - start).total_seconds())
+    active_seconds = infer_active_seconds(event, gap_seconds)
+    return start + timedelta(seconds=active_seconds)
+
+
+def infer_active_seconds(event: Event, gap_seconds: float) -> float:
+    if gap_seconds <= 0:
+        return 0.0
+    if event.kind == "reasoning":
+        return min(gap_seconds, 2.4)
+    if event.kind == "tool_call":
+        return min(gap_seconds, 1.8)
+    if event.kind == "tool_output":
+        return min(gap_seconds, 1.0)
+    if event.kind == "lifecycle":
+        return min(gap_seconds, 1.0)
+    if event.role == "assistant":
+        if event.phase == "commentary":
+            return min(gap_seconds, 1.8)
+        return min(gap_seconds, 2.6)
+    if event.role == "user":
+        return min(gap_seconds, 1.2)
+    if event.role == "developer":
+        return min(gap_seconds, 0.9)
+    return min(gap_seconds, 1.2)
+
+
+def truncate_text(value: str, max_chars: int) -> str:
+    collapsed = " ".join(value.split())
+    if len(collapsed) <= max_chars:
+        return collapsed
+    return collapsed[: max_chars - 1] + "…"
 
 
 def render_command_body(event: Event) -> str:

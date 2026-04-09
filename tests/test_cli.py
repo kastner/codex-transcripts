@@ -48,6 +48,10 @@ def test_render_session_writes_index_and_pages(tmp_path: Path) -> None:
     assert '<details class="event-details" open>' in page_html
     assert "Command run" in page_html
     assert "pwd" in page_html
+    assert "Session Timeline" in page_html
+    assert 'class="timeline-track"' in page_html
+    assert "Idle" in page_html
+    assert 'href="#event-8"' in page_html
     assert "Output" in page_html
     assert "/tmp/project" in page_html
     assert "[main 1a2b3c4] Add transcript viewer" in page_html

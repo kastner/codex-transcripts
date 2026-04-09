@@ -34,9 +34,44 @@
     </section>
 
     <section class="panel">
+      {% if page_timeline %}
+        <div class="timeline-overview">
+          <div class="timeline-summary">
+            <h2>Session Timeline</h2>
+            <div class="chip-row">
+              <span class="chip">{{ page_timeline.total_duration }} total</span>
+              <span class="chip">{{ page_timeline.active_duration }} active</span>
+              <span class="chip">{{ page_timeline.idle_duration }} idle</span>
+            </div>
+          </div>
+          <div class="timeline-track" aria-label="Timeline view for this page">
+            {% for segment in page_timeline.segments %}
+              {% if segment.href %}
+                <a
+                  class="timeline-segment {{ segment.css_class }}"
+                  href="{{ segment.href }}"
+                  style="{{ segment.style }}"
+                  data-tooltip="{{ segment.tooltip }}"
+                  title="{{ segment.tooltip }}"
+                  aria-label="{{ segment.tooltip }}"
+                ></a>
+              {% else %}
+                <span
+                  class="timeline-segment {{ segment.css_class }}"
+                  style="{{ segment.style }}"
+                  data-tooltip="{{ segment.tooltip }}"
+                  title="{{ segment.tooltip }}"
+                  aria-label="{{ segment.tooltip }}"
+                ></span>
+              {% endif %}
+            {% endfor %}
+          </div>
+          <p class="subtle">Hover segments to inspect activity. Click non-idle segments to jump to the matching event.</p>
+        </div>
+      {% endif %}
       <div class="timeline">
         {% for event in events %}
-          <article class="event {{ event.css_class }}">
+          <article class="event {{ event.css_class }}" id="{{ event.event_id }}">
             <details class="event-details"{% if event.open_by_default %} open{% endif %}>
               <summary>
                 <div class="event-header">
