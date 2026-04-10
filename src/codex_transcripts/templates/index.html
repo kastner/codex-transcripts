@@ -12,6 +12,14 @@
           <span class="chip">{{ transcript.total_pages }} pages</span>
           <span class="chip">{{ transcript.commentary_count }} assistant updates</span>
           <span class="chip">{{ transcript.commit_count }} commits</span>
+          {% if transcript.total_token_usage %}
+            {% if transcript.total_token_usage.input_tokens %}
+              <span class="chip">{{ transcript.total_token_usage.input_tokens|format_tokens }} in</span>
+            {% endif %}
+            {% if transcript.total_token_usage.output_tokens %}
+              <span class="chip">{{ transcript.total_token_usage.output_tokens|format_tokens }} out</span>
+            {% endif %}
+          {% endif %}
         </div>
       </div>
 

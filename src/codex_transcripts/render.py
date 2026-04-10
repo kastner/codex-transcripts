@@ -23,6 +23,22 @@ _jinja = Environment(
     autoescape=select_autoescape(["html"]),
 )
 
+
+def format_token_count(n: int | None) -> str:
+    """Format a token count for compact display: 892, 1.5k, 42k, 1.2M."""
+    if not n:
+        return "0"
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M"
+    if n >= 10_000:
+        return f"{n / 1_000:.0f}k"
+    if n >= 1_000:
+        return f"{n / 1_000:.1f}k"
+    return str(n)
+
+
+_jinja.filters["format_tokens"] = format_token_count
+
 CSS = """
 :root {
   --bg: #0b0d12;
@@ -965,15 +981,24 @@ def render_event(event: Event) -> dict[str, Any]:
             )
         body_html = "".join(img_parts) + body_html
 
+    # Build subtitle: size estimate for injected content, meta for others
+    if event.meta.get("is_file_change"):
+        subtitle = None
+    elif event.title in ("Developer instructions", "Injected context"):
+        est_tokens = len(event.text) // 4
+        subtitle = f"~{format_token_count(est_tokens)} tokens"
+    else:
+        subtitle = event.meta.get("subtitle")
+
     return {
         "event_id": f"event-{event.sequence}",
         "css_class": css_class,
         "title": event.title,
-        "subtitle": None if event.meta.get("is_file_change") else event.meta.get("subtitle"),
+        "subtitle": subtitle,
         "timestamp": format_event_timestamp(event.timestamp),
         "body_html": body_html,
         "open_by_default": (
-            event.title != "Developer instructions"
+            event.title not in ("Developer instructions", "Injected context")
             and event.kind not in {"tool_call", "tool_output"}
         ),
     }
