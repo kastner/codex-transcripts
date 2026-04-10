@@ -403,6 +403,9 @@ code {
   flex-wrap: wrap;
   gap: 4px;
 }
+.pagination-footer {
+  justify-content: center;
+}
 .pagination a, .pagination span {
   display: inline-flex;
   align-items: center;

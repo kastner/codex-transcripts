@@ -101,5 +101,20 @@
         {% endfor %}
       </div>
     </section>
+
+    <section class="panel">
+      <div class="toolbar-bar">
+        <p class="subtle">Page {{ page_number }} of {{ total_pages }}</p>
+        <nav class="pagination pagination-footer" aria-label="Bottom pagination">
+          {% for item in pagination %}
+            {% if item.current %}
+              <span class="current">{{ item.page_number }}</span>
+            {% else %}
+              <a href="{{ item.href }}">{{ item.page_number }}</a>
+            {% endif %}
+          {% endfor %}
+        </nav>
+      </div>
+    </section>
   </div>
 {% endblock %}
