@@ -24,6 +24,57 @@
         </div>
       </div>
 
+      <div class="toolbar-stats">
+        <div class="summary-card">
+          <div class="summary-label">Prompts</div>
+          <div class="summary-value"><strong>{{ transcript.prompt_count }}</strong></div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Messages</div>
+          <div class="summary-value"><strong>{{ transcript.message_count }}</strong></div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Tool Calls</div>
+          <div class="summary-value"><strong>{{ transcript.tool_call_count }}</strong></div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Started</div>
+          <div class="summary-value">{{ meta_rows[2][1] }}</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Updated</div>
+          <div class="summary-value">{{ meta_rows[3][1] }}</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Model</div>
+          <div class="summary-value">{{ meta_rows[7][1] }}</div>
+        </div>
+      </div>
+
+      <details class="session-details">
+        <summary class="session-details-toggle">Session details</summary>
+        <div class="session-details-body">
+          <div class="session-details-col">
+            <h3>Metadata</h3>
+            <table class="meta-table">
+              {% for label, value in meta_rows %}
+                <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+              {% endfor %}
+            </table>
+          </div>
+          {% if token_rows %}
+          <div class="session-details-col">
+            <h3>Tokens</h3>
+            <table class="meta-table">
+              {% for label, value in token_rows %}
+                <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+              {% endfor %}
+            </table>
+          </div>
+          {% endif %}
+        </div>
+      </details>
+
       <div class="toolbar-bar">
         <nav class="pagination" aria-label="Pagination">
           {% for item in pagination %}

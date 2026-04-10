@@ -220,6 +220,46 @@ code {
   color: var(--accent);
 }
 
+.session-details {
+  margin-top: 6px;
+}
+.session-details-toggle {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+.session-details-toggle::-webkit-details-marker { display: none; }
+.session-details-toggle::after {
+  content: " ▸";
+  font-size: 0.6rem;
+}
+.session-details[open] .session-details-toggle::after {
+  content: " ▾";
+}
+.session-details-body {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+}
+.session-details-col {
+  min-width: 200px;
+  flex: 1;
+}
+.session-details-col h3 {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
@@ -766,6 +806,8 @@ def render_session(transcript: SessionTranscript, output_dir: Path) -> Path:
             events=render_events(events),
             page_timeline=page_timeline,
             pagination=pagination_items(page_number, transcript.total_pages),
+            meta_rows=session_meta_rows(transcript),
+            token_rows=token_rows(transcript),
         )
         (output_dir / f"page-{page_number:03d}.html").write_text(
             page_html, encoding="utf-8"
